@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tekaški dnevnik</title>
+<meta name="theme-color" content="#c9a27c">
+<meta name="apple-mobile-web-app-title" content="Tek">
+<link rel="icon" href="data:image/svg+xml,%3Csvg viewBox='0 0 64 64' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='64' height='64' rx='14' fill='%23c9a27c'/%3E%3Cg fill='none' stroke='%23f4ecdc' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M6 31 H15 c3.5 0 3.5 -4.5 0 -4.5'/%3E%3Cpath d='M4 37 H15'/%3E%3Cpath d='M8 43 H15'/%3E%3C/g%3E%3Cg transform='translate(10 6) scale(.82)'%3E%3Cpath d='M14 40 L13 28 Q13 25 16 25 L22 25 Q24 31 29 31 L33 27 Q38 29 42 33 Q50 34 54 38 Q56 40 55 42 L14 42 Z' fill='%23f4ecdc'/%3E%3Cpath d='M33 30 L31.5 33.5 M37 31 L35.5 34.5 M41 33.5 L39.5 37' stroke='%23c9a27c' stroke-width='1.6' stroke-linecap='round' fill='none'/%3E%3Cpath d='M11 42 H56 Q57 42 57 44 Q57 48 53 48 H15 Q11 48 11 44 Z' fill='%235b3f27'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
 <style>
 :root{--bg:#f4ecdc;--card:#fbf7ee;--ink:#3a3026;--mute:#7b6f62;--line:#e3d7c0;--acc:#c9a27c;--on:#2b2118;--gray:#e6e2da;--dk:#7a5636;color-scheme:light}
 *{box-sizing:border-box}
@@ -37,6 +42,8 @@ input[type=range]{padding:0;accent-color:var(--dk)}
 .msg{border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:15px}
 .ok{background:#e4ecd8}.er{background:#f3d9d3;color:#7a2418}
 .code{font:700 26px/1 ui-monospace,Menlo,monospace;letter-spacing:.08em;text-align:center;padding:14px;background:var(--gray);border-radius:10px;margin-top:10px;user-select:all}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;margin-bottom:14px}
+.brand svg{width:40px;height:40px;flex:none}
 .link{background:none;border:0;color:var(--dk);text-decoration:underline;padding:8px 0}
 </style>
 </head>
@@ -46,6 +53,7 @@ input[type=range]{padding:0;accent-color:var(--dk)}
 <script>
 /* Javni podatki projekta (ključ je publishable, varnost zagotavlja Row Level Security). */
 const sb=supabase.createClient('https://ltazzegasnudrfxagupc.supabase.co','sb_publishable_O9C18H1ujnBHCdoLXS-HzA_UC-gX3tw');
+const LOGO='<svg aria-hidden="true" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#c9a27c"/><g fill="none" stroke="#f4ecdc" stroke-width="2.6" stroke-linecap="round"><path d="M6 31 H15 c3.5 0 3.5 -4.5 0 -4.5"/><path d="M4 37 H15"/><path d="M8 43 H15"/></g><g transform="translate(10 6) scale(.82)"><path d="M14 40 L13 28 Q13 25 16 25 L22 25 Q24 31 29 31 L33 27 Q38 29 42 33 Q50 34 54 38 Q56 40 55 42 L14 42 Z" fill="#f4ecdc"/><path d="M33 30 L31.5 33.5 M37 31 L35.5 34.5 M41 33.5 L39.5 37" stroke="#c9a27c" stroke-width="1.6" stroke-linecap="round" fill="none"/><path d="M11 42 H56 Q57 42 57 44 Q57 48 53 48 H15 Q11 48 11 44 Z" fill="#5b3f27"/></g></svg>';
 const T={easy:'Lahkoten',tempo:'Tempo',intervals:'Intervali',long:'Dolg tek',race:'Tekma'};
 const app=document.getElementById('app'),$=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -90,7 +98,7 @@ const chips=(cur,a)=>Object.entries(T).map(([k,v])=>`<button type="button" class
 
 function authView(){
   const up=S.mode==='up';
-  return `<main>${msgs()}<h1>Tekaški dnevnik</h1><p class="sub">${up?'Ustvari račun':'Prijava'}</p>
+  return `<main>${msgs()}<div class="brand" style="font-size:26px">${LOGO}Tekaški dnevnik</div><p class="sub">${up?'Ustvari račun':'Prijava'}</p>
 <form id="af" class="card">
 ${up?`<label for="nm">Ime</label><input id="nm" maxlength="60" autocomplete="name" required>
 <label for="rl">Sem</label><select id="rl"><option value="client">stranka</option><option value="coach">trener</option></select>`:''}
@@ -143,7 +151,7 @@ function draw(){
   if(!S.me){app.innerHTML=authView();return}
   const c=S.me.role==='coach',tabs=c?[['home','Stranke'+(S.nf.some(n=>!n.read_at)?' ('+S.nf.filter(n=>!n.read_at).length+')':'')],['hist','Teki']]:[['home','Domov'],['add','Dodaj'],['hist','Zgodovina']];
   if(!tabs.some(t=>t[0]===S.tab))S.tab='home';
-  app.innerHTML=`<main>${msgs()}${c?coachBody():clientBody()}</main><nav class="tabs" aria-label="Meni">${tabs.map(t=>`<button class="tab" data-a="tab" data-v="${t[0]}" aria-current="${S.tab===t[0]?'page':'false'}">${t[1]}</button>`).join('')}<button class="tab" data-a="out">Odjava</button></nav>`;
+  app.innerHTML=`<main><div class="brand">${LOGO}Tekaški dnevnik</div>${msgs()}${c?coachBody():clientBody()}</main><nav class="tabs" aria-label="Meni">${tabs.map(t=>`<button class="tab" data-a="tab" data-v="${t[0]}" aria-current="${S.tab===t[0]?'page':'false'}">${t[1]}</button>`).join('')}<button class="tab" data-a="out">Odjava</button></nav>`;
 }
 
 async function act(a,v){

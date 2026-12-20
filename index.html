@@ -93,7 +93,7 @@ async function loadCur(){
   S.runs=r.data||[];S.plans=p.data||[];
 }
 
-const runRow=r=>`<div class="run"><div><strong>${fd(r.run_date)}</strong> <span class="tag">${T[r.run_type]}</span><div class="lbl">${esc(r.note)||'Brez opombe'}</div></div><div style="text-align:right"><strong>${Number(r.distance_km).toFixed(1)} km</strong><div class="lbl">${fmt(r.duration_s)} · ${pace(r.distance_km,r.duration_s)}</div>${S.me.role==='client'?`<button class="link" data-a="delrun" data-v="${r.id}">Izbriši</button>`:''}</div></div>`;
+const runRow=r=>`<div class="run"><div><strong>${fd(r.run_date)}</strong> <span class="tag">${T[r.run_type]}</span>${S.me.role==='coach'?(r.plan_id?' <span class="tag">po načrtu</span>':' <span class="tag">sam vpisal</span>'):''}<div class="lbl">${esc(r.note)||'Brez opombe'}</div></div><div style="text-align:right"><strong>${Number(r.distance_km).toFixed(1)} km</strong><div class="lbl">${fmt(r.duration_s)} · ${pace(r.distance_km,r.duration_s)}${r.rpe?' · napor '+r.rpe+'/10':''}</div>${S.me.role==='client'?`<button class="link" data-a="delrun" data-v="${r.id}">Izbriši</button>`:''}</div></div>`;
 const chips=(cur,a)=>Object.entries(T).map(([k,v])=>`<button type="button" class="chip" data-a="${a}" data-v="${k}" aria-pressed="${cur===k}">${v}</button>`).join('');
 
 function authView(){
@@ -132,7 +132,7 @@ function clientBody(){
 }
 
 function coachBody(){
-  if(S.tab==='hist')return `<h1>Teki stranke</h1><div class="card">${S.runs.length?S.runs.map(runRow).join(''):'<p class="lbl">Ni vpisanih tekov.</p>'}</div>`;
+  if(S.tab==='hist'){const cl=S.clients.find(c=>c.id===S.cur);return `<h1>Teki stranke</h1><p class="sub">${esc(cl?.display_name||'')} · ${S.runs.length} tekov</p>${S.clients.length>1?`<div class="card"><select id="cl" aria-label="Stranka">${S.clients.map(c=>`<option value="${c.id}"${c.id===S.cur?' selected':''}>${esc(c.display_name||'Stranka')}</option>`).join('')}</select></div>`:''}<div class="card">${S.runs.length?S.runs.map(runRow).join(''):'<p class="lbl">Ni vpisanih tekov.</p>'}</div>`}
   const p=S.pf,cl=S.clients.find(c=>c.id===S.cur),byPlan=Object.fromEntries(S.runs.filter(r=>r.plan_id).map(r=>[r.plan_id,r]));
   return `<h1>Plošča trenerja</h1><p class="sub">Dodeli treninge in spremljaj izvedbo.</p>
 ${S.nf.some(n=>!n.read_at)?`<div class="card"><strong>Obvestila</strong>${S.nf.filter(n=>!n.read_at).map(n=>`<div class="run"><div>${esc(n.body)}<div class="lbl">${esc(new Date(n.created_at).toLocaleString('sl-SI'))}</div></div></div>`).join('')}<button class="chip" data-a="readall">Označi kot prebrano</button></div>`:''}
@@ -143,6 +143,7 @@ ${S.clients.length?`<div class="card"><label for="cl" style="margin-top:0">Stran
 <label for="pk">Ciljna razdalja (km)</label><input id="pk" data-p="km" type="number" inputmode="decimal" step="0.1" min="0" value="${esc(p.km)}">
 <label for="pn">Navodilo</label><input id="pn" data-p="n" maxlength="500" value="${esc(p.n)}" placeholder="npr. 6 x 800 m, odmor 2 min">
 <button class="cta" data-a="addplan">Dodeli trening</button></div>
+<h2>Zadnji teki stranke</h2><div class="card">${S.runs.slice(0,5).map(runRow).join('')||'<p class="lbl">Stranka še ni vpisala tekov.</p>'}</div>
 <h2>Preglednica: ${esc(cl?.display_name||'')}</h2><div class="card" style="overflow-x:auto;padding:8px"><table class="sheet"><thead><tr><th>Dan</th><th>Trening</th><th>Cilj km</th><th>Narejeno km</th><th>Status</th><th></th></tr></thead><tbody>${S.plans.map(x=>{const r=byPlan[x.id];return `<tr><td>${fd(x.plan_date)}</td><td>${T[x.run_type]}</td><td>${x.target_km}</td><td>${r?Number(r.distance_km).toFixed(1):'–'}</td><td>${r?'Opravljeno':'Čaka'}</td><td><button class="chip" data-a="delplan" data-v="${x.id}" aria-label="Odstrani trening">×</button></td></tr>`}).join('')||'<tr><td colspan="6" class="lbl">Ni dodeljenih treningov.</td></tr>'}</tbody></table></div>`
   :'<div class="card"><p class="lbl">Ni povezanih strank. Ustvari kodo in jo pošlji stranki.</p></div>'}`;
 }

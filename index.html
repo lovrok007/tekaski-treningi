@@ -106,7 +106,7 @@ ${up?`<label for="nm">Ime</label><input id="nm" maxlength="60" autocomplete="nam
 <label for="em">E-pošta</label><input id="em" type="email" autocomplete="email" required>
 <label for="pw">Geslo (vsaj 8 znakov)</label><input id="pw" type="password" minlength="8" autocomplete="${up?'new-password':'current-password'}" required>
 <button class="cta">${up?'Registracija':'Prijava'}</button></form>
-<button class="link" data-a="mode" data-v="${up?'in':'up'}">${up?'Že imam račun':'Še nimam računa'}</button></main>`;
+<button class="link" data-a="mode" data-v="${up?'in':'up'}">${up?'Že imam račun':'Še nimam računa'}</button><p class="lbl" style="text-align:center;margin-top:24px">Različica 3 (vejica v razdalji)</p></main>`;
 }
 const msgs=()=>(S.msg?`<div class="msg ok" role="status">${esc(S.msg)}</div>`:'')+(S.err?`<div class="msg er" role="alert">${esc(S.err)}</div>`:'');
 
@@ -153,7 +153,7 @@ function draw(){
   if(!S.me){app.innerHTML=authView();return}
   const c=S.me.role==='coach',tabs=c?[['home','Stranke'+(S.nf.some(n=>!n.read_at)?' ('+S.nf.filter(n=>!n.read_at).length+')':'')],['hist','Teki']]:[['home','Domov'],['add','Dodaj'],['hist','Zgodovina']];
   if(!tabs.some(t=>t[0]===S.tab))S.tab='home';
-  app.innerHTML=`<main><div class="brand">${LOGO}Tekaški dnevnik</div>${msgs()}${c?coachBody():clientBody()}</main><nav class="tabs" aria-label="Meni">${tabs.map(t=>`<button class="tab" data-a="tab" data-v="${t[0]}" aria-current="${S.tab===t[0]?'page':'false'}">${t[1]}</button>`).join('')}<button class="tab" data-a="out">Odjava</button></nav>`;
+  app.innerHTML=`<main><div class="brand">${LOGO}Tekaški dnevnik</div>${msgs()}${c?coachBody():clientBody()}<p class="lbl" style="text-align:center;margin-top:24px">Različica 3 (vejica v razdalji)</p></main><nav class="tabs" aria-label="Meni">${tabs.map(t=>`<button class="tab" data-a="tab" data-v="${t[0]}" aria-current="${S.tab===t[0]?'page':'false'}">${t[1]}</button>`).join('')}<button class="tab" data-a="out">Odjava</button></nav>`;
 }
 
 async function act(a,v){

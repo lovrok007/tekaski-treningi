@@ -56,6 +56,7 @@ const sb=supabase.createClient('https://ltazzegasnudrfxagupc.supabase.co','sb_pu
 const LOGO='<svg aria-hidden="true" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#c9a27c"/><g fill="none" stroke="#f4ecdc" stroke-width="2.6" stroke-linecap="round"><path d="M6 31 H15 c3.5 0 3.5 -4.5 0 -4.5"/><path d="M4 37 H15"/><path d="M8 43 H15"/></g><g transform="translate(10 6) scale(.82)"><path d="M14 40 L13 28 Q13 25 16 25 L22 25 Q24 31 29 31 L33 27 Q38 29 42 33 Q50 34 54 38 Q56 40 55 42 L14 42 Z" fill="#f4ecdc"/><path d="M33 30 L31.5 33.5 M37 31 L35.5 34.5 M41 33.5 L39.5 37" stroke="#c9a27c" stroke-width="1.6" stroke-linecap="round" fill="none"/><path d="M11 42 H56 Q57 42 57 44 Q57 48 53 48 H15 Q11 48 11 44 Z" fill="#5b3f27"/></g></svg>';
 const T={easy:'Lahkoten',tempo:'Tempo',intervals:'Intervali',long:'Dolg tek',race:'Tekma'};
 const app=document.getElementById('app'),$=s=>document.querySelector(s);
+const num=v=>{const n=parseFloat(String(v??'').trim().replace(',','.'));return isFinite(n)?n:NaN};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ld=d=>{const x=new Date(d);return new Date(x-x.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 const fd=d=>new Date(d+'T12:00:00').toLocaleDateString('sl-SI',{weekday:'short',day:'numeric',month:'numeric'});
@@ -113,9 +114,9 @@ function clientBody(){
   const t=S.tab;
   if(t==='add'){const f=S.f,sec=(+f.h||0)*3600+(+f.m||0)*60+(+f.s||0);
     return `<h1>Nov trening</h1><p class="sub">${f.pid?'Trening po načrtu trenerja. ':''}Tempo izračunamo sami.</p>
-<label for="km">Razdalja (km)</label><input id="km" data-f="km" type="number" inputmode="decimal" step="0.01" min="0" value="${esc(f.km)}">
+<label for="km">Razdalja (km)</label><input id="km" data-f="km" type="text" inputmode="decimal" autocomplete="off" placeholder="npr. 8,5" value="${esc(f.km)}">
 <span class="fl">Čas</span><div class="row"><input data-f="h" type="number" inputmode="numeric" min="0" placeholder="ure" aria-label="Ure" value="${esc(f.h)}"><input data-f="m" type="number" inputmode="numeric" min="0" max="59" placeholder="min" aria-label="Minute" value="${esc(f.m)}"><input data-f="s" type="number" inputmode="numeric" min="0" max="59" placeholder="sek" aria-label="Sekunde" value="${esc(f.s)}"></div>
-<p class="lbl">Tempo: <strong id="pc">${pace(+f.km,sec)}</strong></p>
+<p class="lbl">Tempo: <strong id="pc">${pace(num(f.km),sec)}</strong></p>
 <span class="fl">Vrsta teka</span><div class="chips">${chips(f.t,'type')}</div>
 <label for="rpe">Napor: <strong id="rv">${f.rpe}</strong> od 10</label><input id="rpe" data-f="rpe" type="range" min="1" max="10" value="${f.rpe}">
 <label for="nt">Opomba</label><textarea id="nt" data-f="n" rows="2" maxlength="500">${esc(f.n)}</textarea>
@@ -128,7 +129,7 @@ function clientBody(){
 <div class="hero"><div class="big">${wk.toFixed(1)} km</div><div>${wk>=g?'Tedenski cilj dosežen!':'Še '+(g-wk).toFixed(1)+' km do cilja ('+g+' km)'}</div><div class="bar"><i style="width:${Math.min(wk/g,1)*100}%"></i></div></div>
 <h2>Načrt trenerja</h2><div class="card">${pl.length?pl.map(p=>`<div class="run"><div><strong>${fd(p.plan_date)}</strong> <span class="tag">${T[p.run_type]}</span><div class="lbl">${esc(p.instructions)||'Brez navodila'}</div></div><div style="text-align:right"><strong>${p.target_km} km</strong><div>${done.has(p.id)?'<span class="lbl">Opravljeno</span>':`<button class="chip" data-a="do" data-v="${p.id}">Zabeleži</button>`}</div></div></div>`).join(''):'<p class="lbl">Trener še ni dodal treningov.</p>'}</div>
 <button class="cta" data-a="tab" data-v="add">Dodaj trening</button>
-<h2>Tedenski cilj</h2><div class="row"><input id="goal" type="number" inputmode="decimal" min="1" max="500" value="${g}" aria-label="Tedenski cilj v km"><button class="chip" data-a="goal">Shrani cilj</button></div>`;
+<h2>Tedenski cilj</h2><div class="row"><input id="goal" type="text" inputmode="decimal" autocomplete="off" value="${g}" aria-label="Tedenski cilj v km"><button class="chip" data-a="goal">Shrani cilj</button></div>`;
 }
 
 function coachBody(){
@@ -140,7 +141,7 @@ ${S.nf.some(n=>!n.read_at)?`<div class="card"><strong>Obvestila</strong>${S.nf.f
 ${S.clients.length?`<div class="card"><label for="cl" style="margin-top:0">Stranka</label><select id="cl">${S.clients.map(c=>`<option value="${c.id}"${c.id===S.cur?' selected':''}>${esc(c.display_name||'Stranka')}</option>`).join('')}</select>
 <label for="pd">Dan</label><input id="pd" data-p="d" type="date" value="${p.d}">
 <span class="fl">Vrsta teka</span><div class="chips">${chips(p.t,'ptype')}</div>
-<label for="pk">Ciljna razdalja (km)</label><input id="pk" data-p="km" type="number" inputmode="decimal" step="0.1" min="0" value="${esc(p.km)}">
+<label for="pk">Ciljna razdalja (km)</label><input id="pk" data-p="km" type="text" inputmode="decimal" autocomplete="off" placeholder="npr. 8,5" value="${esc(p.km)}">
 <label for="pn">Navodilo</label><input id="pn" data-p="n" maxlength="500" value="${esc(p.n)}" placeholder="npr. 6 x 800 m, odmor 2 min">
 <button class="cta" data-a="addplan">Dodeli trening</button></div>
 <h2>Zadnji teki stranke</h2><div class="card">${S.runs.slice(0,5).map(runRow).join('')||'<p class="lbl">Stranka še ni vpisala tekov.</p>'}</div>
@@ -166,24 +167,24 @@ async function act(a,v){
     if(a==='out'){await sb.auth.signOut();S={...S,me:null,runs:[],plans:[],clients:[],nf:[],link:null,cur:null,inv:'',tab:'home',f:newF(),pf:newP()};return draw()}
     if(a==='do'){const p=S.plans.find(x=>x.id===v);S.f={...newF(),km:String(p.target_km),t:p.run_type,pid:p.id};S.tab='add';return draw()}
     if(a==='save'){const f=S.f,sec=(+f.h||0)*3600+(+f.m||0)*60+(+f.s||0);
-      if(!(+f.km>0)||!(sec>0)){S.err='Vnesi razdaljo in čas teka.';return draw()}
-      ck(await sb.from('runs').insert({run_date:ld(new Date()),distance_km:+f.km,duration_s:sec,run_type:f.t,rpe:+f.rpe,note:f.n,plan_id:f.pid}));
+      if(!(num(f.km)>0)||!(sec>0)){S.err='Vnesi razdaljo (npr. 8,5) in čas teka.';return draw()}
+      ck(await sb.from('runs').insert({run_date:ld(new Date()),distance_km:num(f.km),duration_s:sec,run_type:f.t,rpe:+f.rpe,note:f.n,plan_id:f.pid}));
       S.f=newF();S.tab='hist';S.msg='Trening shranjen';return load()}
     if(a==='delrun'){if(!confirm('Izbrišem ta tek?'))return;ck(await sb.from('runs').delete().eq('id',v));S.msg='Tek izbrisan';return load()}
     if(a==='redeem'){ck(await sb.rpc('redeem_invite',{p_code:$('#code').value}));S.msg='Povezava s trenerjem je vzpostavljena';return load()}
-    if(a==='goal'){const g=+$('#goal').value;if(!(g>0&&g<=500)){S.err='Cilj mora biti med 1 in 500 km.';return draw()}
+    if(a==='goal'){const g=num($('#goal').value);if(!(g>0&&g<=500)){S.err='Cilj mora biti med 1 in 500 km.';return draw()}
       ck(await sb.from('profiles').update({weekly_goal_km:g}).eq('id',S.me.id));S.msg='Cilj shranjen';return load()}
     if(a==='invite'){S.inv=ck(await sb.rpc('create_invite'));return draw()}
     if(a==='readall'){ck(await sb.from('notifications').update({read_at:new Date().toISOString()}).is('read_at',null));return load()}
-    if(a==='addplan'){const p=S.pf;if(!S.cur||!(+p.km>0)||!p.d){S.err='Vnesi dan in ciljno razdaljo.';return draw()}
-      ck(await sb.from('planned_workouts').insert({client_id:S.cur,plan_date:p.d,run_type:p.t,target_km:+p.km,instructions:p.n}));
+    if(a==='addplan'){const p=S.pf;if(!S.cur||!(num(p.km)>0)||!p.d){S.err='Vnesi dan in ciljno razdaljo.';return draw()}
+      ck(await sb.from('planned_workouts').insert({client_id:S.cur,plan_date:p.d,run_type:p.t,target_km:num(p.km),instructions:p.n}));
       S.pf={...newP(),d:p.d,t:p.t};S.msg='Trening dodeljen';return load()}
     if(a==='delplan'){if(!confirm('Odstranim ta trening iz načrta?'))return;ck(await sb.from('planned_workouts').delete().eq('id',v));S.msg='Trening odstranjen';return load()}
   }catch(e){S.err=e.message==='Koda ni veljavna ali je potekla'?e.message:'Napaka: '+e.message;draw()}
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)act(b.dataset.a,b.dataset.v)});
 document.addEventListener('input',e=>{const t=e.target;
-  if(t.dataset.f){S.f[t.dataset.f]=t.value;const f=S.f;if(t.id==='rpe')$('#rv').textContent=f.rpe;else if($('#pc'))$('#pc').textContent=pace(+f.km,(+f.h||0)*3600+(+f.m||0)*60+(+f.s||0))}
+  if(t.dataset.f){S.f[t.dataset.f]=t.value;const f=S.f;if(t.id==='rpe')$('#rv').textContent=f.rpe;else if($('#pc'))$('#pc').textContent=pace(num(f.km),(+f.h||0)*3600+(+f.m||0)*60+(+f.s||0))}
   if(t.dataset.p)S.pf[t.dataset.p]=t.value});
 document.addEventListener('change',async e=>{if(e.target.id==='cl'){S.cur=e.target.value;await loadCur();draw()}});
 document.addEventListener('submit',async e=>{

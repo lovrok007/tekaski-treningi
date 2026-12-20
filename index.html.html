@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tekaški dnevnik</title>
+<style>
+:root{--bg:#f4ecdc;--card:#fbf7ee;--ink:#3a3026;--mute:#7b6f62;--line:#e3d7c0;--acc:#c9a27c;--on:#2b2118;--gray:#e6e2da;--dk:#7a5636;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Avenir Next","Segoe UI",system-ui,sans-serif;padding-top:env(safe-area-inset-top,0px)}
+main{max-width:460px;margin:0 auto;padding:20px 18px 120px}
+h1{font-size:27px;margin:0 0 4px}h2{font-size:18px;margin:22px 0 10px}
+.sub,.lbl{color:var(--mute);font-size:14px}.sub{margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:12px}
+.hero{background:var(--acc);color:var(--on);border-radius:18px;padding:18px;margin-top:12px}
+.big{font-size:40px;font-weight:700;line-height:1}
+.bar{height:12px;border-radius:6px;background:rgba(255,255,255,.55);margin-top:12px;overflow:hidden}
+.bar i{display:block;height:100%;background:#5b3f27}
+.row{display:flex;gap:10px;align-items:center}.row>*{flex:1}
+button{font:inherit;color:inherit;cursor:pointer}
+.cta{width:100%;background:var(--acc);color:var(--on);border:0;border-radius:12px;padding:15px;font-weight:650;font-size:17px;margin-top:14px}
+.chip{border:1px solid var(--line);background:var(--gray);border-radius:999px;padding:8px 14px}
+.chip[aria-pressed=true]{background:var(--acc);border-color:var(--dk)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.tabs{position:fixed;bottom:0;left:0;right:0;max-width:460px;margin:0 auto;background:#ddd2bd;border-top:2px solid #c4b69c;display:flex;gap:8px;padding:10px 10px calc(10px + env(safe-area-inset-bottom,0px))}
+.tab{flex:1;background:#cfcac2;border:0;border-radius:12px;padding:14px 2px;font-size:14px;font-weight:600}
+.tab[aria-current=page]{background:var(--acc);box-shadow:inset 0 0 0 2px var(--dk)}
+label,.fl{display:block;font-size:14px;color:var(--mute);margin:14px 0 6px}
+input,select,textarea{width:100%;font:inherit;font-size:18px;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px}
+input[type=range]{padding:0;accent-color:var(--dk)}
+:focus-visible{outline:3px solid #8d8780;outline-offset:2px}
+.run{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}.run:last-child{border:0}
+.tag{background:var(--line);border-radius:6px;padding:1px 8px;font-size:12px}
+.sheet{width:100%;border-collapse:collapse;font-size:13px}
+.sheet th{text-align:left;color:var(--mute);padding:8px 6px;border-bottom:2px solid var(--line)}
+.sheet td{padding:8px 6px;border-bottom:1px solid var(--line)}
+.msg{border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:15px}
+.ok{background:#e4ecd8}.er{background:#f3d9d3;color:#7a2418}
+.code{font:700 26px/1 ui-monospace,Menlo,monospace;letter-spacing:.08em;text-align:center;padding:14px;background:var(--gray);border-radius:10px;margin-top:10px;user-select:all}
+.link{background:none;border:0;color:var(--dk);text-decoration:underline;padding:8px 0}
+</style>
+</head>
+<body>
+<div id="app"><main><p class="sub">Nalagam …</p></main></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+/* Javni podatki projekta (ključ je publishable, varnost zagotavlja Row Level Security). */
+const sb=supabase.createClient('https://ltazzegasnudrfxagupc.supabase.co','sb_publishable_O9C18H1ujnBHCdoLXS-HzA_UC-gX3tw');
+const T={easy:'Lahkoten',tempo:'Tempo',intervals:'Intervali',long:'Dolg tek',race:'Tekma'};
+const app=document.getElementById('app'),$=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ld=d=>{const x=new Date(d);return new Date(x-x.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const fd=d=>new Date(d+'T12:00:00').toLocaleDateString('sl-SI',{weekday:'short',day:'numeric',month:'numeric'});
+const fmt=s=>{const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
+const pace=(km,s)=>km&&s?Math.floor(s/km/60)+':'+String(Math.round(s/km%60)).padStart(2,'0')+' /km':'–';
+const monday=()=>{const d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7);return ld(d)};
+const newF=()=>({km:'',h:'',m:'',s:'',t:'easy',rpe:5,n:'',pid:null});
+const newP=()=>({d:ld(Date.now()+864e5),t:'easy',km:'',n:''});
+let S={me:null,tab:'home',mode:'in',runs:[],plans:[],link:null,clients:[],cur:null,msg:'',err:'',inv:'',f:newF(),pf:newP()};
+
+async function load(){
+  const {data:{user}}=await sb.auth.getUser();
+  if(!user){S.me=null;return draw()}
+  const {data:me,error}=await sb.from('profiles').select('*').eq('id',user.id).single();
+  if(error){S.err=error.message;return draw()}
+  S.me=me;
+  if(me.role==='client'){
+    const [l,r,p]=await Promise.all([sb.from('coach_clients').select('coach_id').maybeSingle(),sb.from('runs').select('*').order('run_date',{ascending:false}),sb.from('planned_workouts').select('*').order('plan_date')]);
+    S.link=l.data;S.runs=r.data||[];S.plans=p.data||[];
+  }else{
+    const {data:cc}=await sb.from('coach_clients').select('client_id');
+    const ids=(cc||[]).map(x=>x.client_id);
+    const {data:pr}=ids.length?await sb.from('profiles').select('id,display_name').in('id',ids):{data:[]};
+    S.clients=pr||[];
+    if(!ids.includes(S.cur))S.cur=ids[0]||null;
+    await loadCur();
+  }
+  draw();
+}
+async function loadCur(){
+  if(!S.cur){S.runs=[];S.plans=[];return}
+  const [r,p]=await Promise.all([sb.from('runs').select('*').eq('client_id',S.cur).order('run_date',{ascending:false}),sb.from('planned_workouts').select('*').eq('client_id',S.cur).order('plan_date')]);
+  S.runs=r.data||[];S.plans=p.data||[];
+}
+
+const runRow=r=>`<div class="run"><div><strong>${fd(r.run_date)}</strong> <span class="tag">${T[r.run_type]}</span><div class="lbl">${esc(r.note)||'Brez opombe'}</div></div><div style="text-align:right"><strong>${Number(r.distance_km).toFixed(1)} km</strong><div class="lbl">${fmt(r.duration_s)} · ${pace(r.distance_km,r.duration_s)}</div>${S.me.role==='client'?`<button class="link" data-a="delrun" data-v="${r.id}">Izbriši</button>`:''}</div></div>`;
+const chips=(cur,a)=>Object.entries(T).map(([k,v])=>`<button type="button" class="chip" data-a="${a}" data-v="${k}" aria-pressed="${cur===k}">${v}</button>`).join('');
+
+function authView(){
+  const up=S.mode==='up';
+  return `<main>${msgs()}<h1>Tekaški dnevnik</h1><p class="sub">${up?'Ustvari račun':'Prijava'}</p>
+<form id="af" class="card">
+${up?`<label for="nm">Ime</label><input id="nm" maxlength="60" autocomplete="name" required>
+<label for="rl">Sem</label><select id="rl"><option value="client">stranka</option><option value="coach">trener</option></select>`:''}
+<label for="em">E-pošta</label><input id="em" type="email" autocomplete="email" required>
+<label for="pw">Geslo (vsaj 8 znakov)</label><input id="pw" type="password" minlength="8" autocomplete="${up?'new-password':'current-password'}" required>
+<button class="cta">${up?'Registracija':'Prijava'}</button></form>
+<button class="link" data-a="mode" data-v="${up?'in':'up'}">${up?'Že imam račun':'Še nimam računa'}</button></main>`;
+}
+const msgs=()=>(S.msg?`<div class="msg ok" role="status">${esc(S.msg)}</div>`:'')+(S.err?`<div class="msg er" role="alert">${esc(S.err)}</div>`:'');
+
+function clientBody(){
+  const t=S.tab;
+  if(t==='add'){const f=S.f,sec=(+f.h||0)*3600+(+f.m||0)*60+(+f.s||0);
+    return `<h1>Nov trening</h1><p class="sub">${f.pid?'Trening po načrtu trenerja. ':''}Tempo izračunamo sami.</p>
+<label for="km">Razdalja (km)</label><input id="km" data-f="km" type="number" inputmode="decimal" step="0.01" min="0" value="${esc(f.km)}">
+<span class="fl">Čas</span><div class="row"><input data-f="h" type="number" inputmode="numeric" min="0" placeholder="ure" aria-label="Ure" value="${esc(f.h)}"><input data-f="m" type="number" inputmode="numeric" min="0" max="59" placeholder="min" aria-label="Minute" value="${esc(f.m)}"><input data-f="s" type="number" inputmode="numeric" min="0" max="59" placeholder="sek" aria-label="Sekunde" value="${esc(f.s)}"></div>
+<p class="lbl">Tempo: <strong id="pc">${pace(+f.km,sec)}</strong></p>
+<span class="fl">Vrsta teka</span><div class="chips">${chips(f.t,'type')}</div>
+<label for="rpe">Napor: <strong id="rv">${f.rpe}</strong> od 10</label><input id="rpe" data-f="rpe" type="range" min="1" max="10" value="${f.rpe}">
+<label for="nt">Opomba</label><textarea id="nt" data-f="n" rows="2" maxlength="500">${esc(f.n)}</textarea>
+<button class="cta" data-a="save">Shrani trening</button>`}
+  if(t==='hist')return `<h1>Zgodovina</h1><p class="sub">${S.runs.length} tekov</p><div class="card">${S.runs.length?S.runs.map(runRow).join(''):'<p class="lbl">Zgodovina je prazna. Dodaj prvi trening.</p>'}</div>`;
+  if(!S.link)return `<h1>Živjo, ${esc(S.me.display_name)}!</h1><p class="sub">Povezati se moraš s trenerjem.</p><div class="card"><label for="code" style="margin-top:0">Koda, ki ti jo je dal trener</label><input id="code" maxlength="20" autocapitalize="characters" autocomplete="off"><button class="cta" data-a="redeem">Poveži s trenerjem</button></div>`;
+  const wk=S.runs.filter(r=>r.run_date>=monday()).reduce((a,r)=>a+Number(r.distance_km),0),g=Number(S.me.weekly_goal_km),done=new Set(S.runs.map(r=>r.plan_id));
+  const pl=S.plans.filter(p=>p.plan_date>=ld(Date.now()-3*864e5));
+  return `<h1>Živjo, ${esc(S.me.display_name)}!</h1>
+<div class="hero"><div class="big">${wk.toFixed(1)} km</div><div>${wk>=g?'Tedenski cilj dosežen!':'Še '+(g-wk).toFixed(1)+' km do cilja ('+g+' km)'}</div><div class="bar"><i style="width:${Math.min(wk/g,1)*100}%"></i></div></div>
+<h2>Načrt trenerja</h2><div class="card">${pl.length?pl.map(p=>`<div class="run"><div><strong>${fd(p.plan_date)}</strong> <span class="tag">${T[p.run_type]}</span><div class="lbl">${esc(p.instructions)||'Brez navodila'}</div></div><div style="text-align:right"><strong>${p.target_km} km</strong><div>${done.has(p.id)?'<span class="lbl">Opravljeno</span>':`<button class="chip" data-a="do" data-v="${p.id}">Zabeleži</button>`}</div></div></div>`).join(''):'<p class="lbl">Trener še ni dodal treningov.</p>'}</div>
+<button class="cta" data-a="tab" data-v="add">Dodaj trening</button>
+<h2>Tedenski cilj</h2><div class="row"><input id="goal" type="number" inputmode="decimal" min="1" max="500" value="${g}" aria-label="Tedenski cilj v km"><button class="chip" data-a="goal">Shrani cilj</button></div>`;
+}
+
+function coachBody(){
+  if(S.tab==='hist')return `<h1>Teki stranke</h1><div class="card">${S.runs.length?S.runs.map(runRow).join(''):'<p class="lbl">Ni vpisanih tekov.</p>'}</div>`;
+  const p=S.pf,cl=S.clients.find(c=>c.id===S.cur),byPlan=Object.fromEntries(S.runs.filter(r=>r.plan_id).map(r=>[r.plan_id,r]));
+  return `<h1>Plošča trenerja</h1><p class="sub">Dodeli treninge in spremljaj izvedbo.</p>
+<div class="card"><button class="cta" style="margin:0" data-a="invite">Ustvari vabilno kodo</button>${S.inv?`<div class="code">${esc(S.inv)}</div><p class="lbl">Koda velja 48 ur in jo je mogoče uporabiti samo enkrat. Pošlji jo stranki.</p>`:''}</div>
+${S.clients.length?`<div class="card"><label for="cl" style="margin-top:0">Stranka</label><select id="cl">${S.clients.map(c=>`<option value="${c.id}"${c.id===S.cur?' selected':''}>${esc(c.display_name||'Stranka')}</option>`).join('')}</select>
+<label for="pd">Dan</label><input id="pd" data-p="d" type="date" value="${p.d}">
+<span class="fl">Vrsta teka</span><div class="chips">${chips(p.t,'ptype')}</div>
+<label for="pk">Ciljna razdalja (km)</label><input id="pk" data-p="km" type="number" inputmode="decimal" step="0.1" min="0" value="${esc(p.km)}">
+<label for="pn">Navodilo</label><input id="pn" data-p="n" maxlength="500" value="${esc(p.n)}" placeholder="npr. 6 x 800 m, odmor 2 min">
+<button class="cta" data-a="addplan">Dodeli trening</button></div>
+<h2>Preglednica: ${esc(cl?.display_name||'')}</h2><div class="card" style="overflow-x:auto;padding:8px"><table class="sheet"><thead><tr><th>Dan</th><th>Trening</th><th>Cilj km</th><th>Narejeno km</th><th>Status</th><th></th></tr></thead><tbody>${S.plans.map(x=>{const r=byPlan[x.id];return `<tr><td>${fd(x.plan_date)}</td><td>${T[x.run_type]}</td><td>${x.target_km}</td><td>${r?Number(r.distance_km).toFixed(1):'–'}</td><td>${r?'Opravljeno':'Čaka'}</td><td><button class="chip" data-a="delplan" data-v="${x.id}" aria-label="Odstrani trening">×</button></td></tr>`}).join('')||'<tr><td colspan="6" class="lbl">Ni dodeljenih treningov.</td></tr>'}</tbody></table></div>`
+  :'<div class="card"><p class="lbl">Ni povezanih strank. Ustvari kodo in jo pošlji stranki.</p></div>'}`;
+}
+
+function draw(){
+  if(!S.me){app.innerHTML=authView();return}
+  const c=S.me.role==='coach',tabs=c?[['home','Stranke'],['hist','Teki']]:[['home','Domov'],['add','Dodaj'],['hist','Zgodovina']];
+  if(!tabs.some(t=>t[0]===S.tab))S.tab='home';
+  app.innerHTML=`<main>${msgs()}${c?coachBody():clientBody()}</main><nav class="tabs" aria-label="Meni">${tabs.map(t=>`<button class="tab" data-a="tab" data-v="${t[0]}" aria-current="${S.tab===t[0]?'page':'false'}">${t[1]}</button>`).join('')}<button class="tab" data-a="out">Odjava</button></nav>`;
+}
+
+async function act(a,v){
+  S.msg='';S.err='';
+  const ck=r=>{if(r.error)throw r.error;return r.data};
+  try{
+    if(a==='mode'){S.mode=v;return draw()}
+    if(a==='tab'){S.tab=v;return draw()}
+    if(a==='type'){S.f.t=v;return draw()}
+    if(a==='ptype'){S.pf.t=v;return draw()}
+    if(a==='out'){await sb.auth.signOut();S={...S,me:null,runs:[],plans:[],clients:[],link:null,cur:null,inv:'',tab:'home',f:newF(),pf:newP()};return draw()}
+    if(a==='do'){const p=S.plans.find(x=>x.id===v);S.f={...newF(),km:String(p.target_km),t:p.run_type,pid:p.id};S.tab='add';return draw()}
+    if(a==='save'){const f=S.f,sec=(+f.h||0)*3600+(+f.m||0)*60+(+f.s||0);
+      if(!(+f.km>0)||!(sec>0)){S.err='Vnesi razdaljo in čas teka.';return draw()}
+      ck(await sb.from('runs').insert({run_date:ld(new Date()),distance_km:+f.km,duration_s:sec,run_type:f.t,rpe:+f.rpe,note:f.n,plan_id:f.pid}));
+      S.f=newF();S.tab='hist';S.msg='Trening shranjen';return load()}
+    if(a==='delrun'){if(!confirm('Izbrišem ta tek?'))return;ck(await sb.from('runs').delete().eq('id',v));S.msg='Tek izbrisan';return load()}
+    if(a==='redeem'){ck(await sb.rpc('redeem_invite',{p_code:$('#code').value}));S.msg='Povezava s trenerjem je vzpostavljena';return load()}
+    if(a==='goal'){const g=+$('#goal').value;if(!(g>0&&g<=500)){S.err='Cilj mora biti med 1 in 500 km.';return draw()}
+      ck(await sb.from('profiles').update({weekly_goal_km:g}).eq('id',S.me.id));S.msg='Cilj shranjen';return load()}
+    if(a==='invite'){S.inv=ck(await sb.rpc('create_invite'));return draw()}
+    if(a==='addplan'){const p=S.pf;if(!S.cur||!(+p.km>0)||!p.d){S.err='Vnesi dan in ciljno razdaljo.';return draw()}
+      ck(await sb.from('planned_workouts').insert({client_id:S.cur,plan_date:p.d,run_type:p.t,target_km:+p.km,instructions:p.n}));
+      S.pf={...newP(),d:p.d,t:p.t};S.msg='Trening dodeljen';return load()}
+    if(a==='delplan'){if(!confirm('Odstranim ta trening iz načrta?'))return;ck(await sb.from('planned_workouts').delete().eq('id',v));S.msg='Trening odstranjen';return load()}
+  }catch(e){S.err=e.message==='Koda ni veljavna ali je potekla'?e.message:'Napaka: '+e.message;draw()}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)act(b.dataset.a,b.dataset.v)});
+document.addEventListener('input',e=>{const t=e.target;
+  if(t.dataset.f){S.f[t.dataset.f]=t.value;const f=S.f;if(t.id==='rpe')$('#rv').textContent=f.rpe;else if($('#pc'))$('#pc').textContent=pace(+f.km,(+f.h||0)*3600+(+f.m||0)*60+(+f.s||0))}
+  if(t.dataset.p)S.pf[t.dataset.p]=t.value});
+document.addEventListener('change',async e=>{if(e.target.id==='cl'){S.cur=e.target.value;await loadCur();draw()}});
+document.addEventListener('submit',async e=>{
+  if(e.target.id!=='af')return;e.preventDefault();S.msg='';S.err='';
+  const email=$('#em').value.trim(),password=$('#pw').value;
+  try{
+    if(S.mode==='up'){
+      const {data,error}=await sb.auth.signUp({email,password,options:{data:{role:$('#rl').value,display_name:$('#nm').value.trim()}}});
+      if(error)throw error;
+      if(!data.session){S.mode='in';S.msg='Račun je ustvarjen. Potrdi e-pošto s povezavo, ki smo ti jo poslali, nato se prijavi.';return draw()}
+    }else{const {error}=await sb.auth.signInWithPassword({email,password});if(error)throw error}
+    await load();
+  }catch(er){S.err=er.message==='Invalid login credentials'?'Napačna e-pošta ali geslo.':'Napaka: '+er.message;draw()}
+});
+sb.auth.onAuthStateChange((ev)=>{if(ev==='SIGNED_OUT'){S.me=null;draw()}});
+load();
+</script>
+</body>
+</html>
